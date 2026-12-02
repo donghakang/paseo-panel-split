@@ -1,0 +1,14 @@
+{
+  "id": "panel-split",
+  "name": "Panel Split",
+  "description": "Native agents, terminals and files from multiple workspaces in one split view.",
+  "translations": {
+    "ko": {
+      "name": "Panel Split",
+      "description": "여러 워크스페이스의 Agent, 터미널, 파일을 한 분할 화면에서."
+    }
+  },
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}
