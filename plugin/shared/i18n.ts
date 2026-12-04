@@ -24,7 +24,7 @@ export const en = {
   addStepMode: "1. What do you want to do?",
   addStepWhat: "2. Choose what to open",
   modeExisting: "Open existing",
-  modeExistingDetail: "{{agents}} agents · {{terminals}} terminals",
+  modeExistingDetail: "Agents {{agents}} · Terminals {{terminals}}",
   modeHere: "New in this workspace",
   modeHereDetail: "Runs in {{name}}",
   modeWorktree: "New in a new worktree",
