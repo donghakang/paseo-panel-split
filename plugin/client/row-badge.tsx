@@ -25,9 +25,10 @@ import { useBindingsSync } from "./bindings";
 import { preferenceSettings } from "../shared/settings";
 import { decksContainingWorkspace } from "../shared/split-tree";
 import { messages } from "./messages";
+import { PanelSplitLogo } from "./logo";
 import { useDeckState } from "./use-deck-state";
 
-/** A quiet dot on workspaces that are in a Deck; the names are in its accessibility label. */
+/** Names the Panels a workspace is in, behind the Panel Split mark; the full list is in its accessibility label. */
 export function DeckMarker({ workspaceId }: { workspaceId: string }) {
   const { t } = useTranslation(messages);
   const prefs = useSettings(preferenceSettings);
@@ -37,7 +38,8 @@ export function DeckMarker({ workspaceId }: { workspaceId: string }) {
   if (!show || names.length === 0) return null;
   return (
     <WorkspaceRowBadge
-      icon="Dot"
+      icon={PanelSplitLogo}
+      label={names.length <= 2 ? names.join(", ") : `${names[0]} +${names.length - 1}`}
       tone="muted"
       accessibilityLabel={t("markerLabel", { names: names.join(", ") })}
     />
@@ -151,7 +153,7 @@ function Shortcuts({ theme }: { theme: PluginSurfaceProps["theme"] }) {
           return (
             <SettingsRow
               key={action}
-              label={t(ACTION_LABEL[action]).replace(/^Deck: /, "")}
+              label={t(ACTION_LABEL[action]).replace(/^Panel: /, "")}
               error={error?.action === action ? t(error.key) : null}
             >
               <View

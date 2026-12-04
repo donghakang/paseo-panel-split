@@ -1,4 +1,5 @@
 import type { PluginClientContext, PluginMessage } from "@getpaseo/plugin/client";
+import { PanelSplitLogo } from "./logo";
 import type { MessageKey } from "../shared/i18n";
 import { formatCombo, type ShortcutAction } from "../shared/shortcuts";
 import { getBindings, subscribeBindings } from "./bindings";
@@ -32,7 +33,7 @@ export function registerCommands(client: PluginClientContext): () => void {
   const open = client.addCommandCenterItem({
     id: "deck-open",
     title: messages.message("cmdOpen"),
-    icon: "LayoutPanelLeft",
+    icon: PanelSplitLogo,
     keywords: ["deck", "split"],
     context: "global",
     onSelect: ({ openScreen }) => openScreen({ screenId: "deck" }),
@@ -74,7 +75,7 @@ export function registerCommands(client: PluginClientContext): () => void {
       client.addCommandCenterItem({
         id: `deck-switch-${d.id}`,
         title: msg("cmdDeckSwitchKeyed", { name: d.name, keys: i < 9 ? keysFor("deck.switch", i + 1) : "" }),
-        icon: "LayoutPanelLeft",
+        icon: PanelSplitLogo,
         keywords: ["deck", d.name],
         context: "global",
         onSelect: ({ openScreen }) => {

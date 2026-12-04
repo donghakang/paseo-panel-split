@@ -6,6 +6,7 @@ import { useDrag } from "./client/drag-layer";
 import { messages } from "./client/messages";
 import { DeckMarker, DeckSettings } from "./client/row-badge";
 import { DeckSidebarItem } from "./client/sidebar-item";
+import { PanelSplitLogo } from "./client/logo";
 
 export default function contribute(client: PluginClientContext) {
   const DeckScreen = createDeckScreen({
@@ -20,10 +21,10 @@ export default function contribute(client: PluginClientContext) {
     client.addWorkspaceRowBadgeItem({
       id: "deck-marker",
       title: messages.message("markerTitle"),
-      icon: "Dot",
+      icon: PanelSplitLogo,
       Component: ({ workspaceId }) => <DeckMarker workspaceId={workspaceId} />,
     }),
-    client.addSettingsScreen({ id: "preferences", title: messages.message("prefTitle"), icon: "Settings", Component: DeckSettings }),
+    client.addSettingsScreen({ id: "preferences", title: messages.message("prefTitle"), icon: PanelSplitLogo, Component: DeckSettings }),
     registerCommands(client),
   ];
   return () => cleanups.forEach((c) => c());

@@ -157,33 +157,61 @@ function TerminalRow({ termRef, onAdd, theme }: { termRef: TerminalRef; onAdd(id
 
 const FILTER_LABEL: Record<Filter, MessageKey> = { all: "filterAll", running: "filterRunning", attention: "filterAttention", unread: "filterUnread" };
 
-function NewButton({ theme, icon, label, onPress, busy }: { theme: PluginTheme; icon: string; label: string; onPress(): void; busy?: boolean }) {
+type Mode = "existing" | "here" | "worktree";
+
+function NewTile({ theme, icon, label, onPress, busy, primary }: {
+  theme: PluginTheme; icon: string; label: string; onPress(): void; busy?: boolean; primary?: boolean;
+}) {
+  const fg = primary ? theme.colors.accentForeground : theme.colors.foreground;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={busy}
       onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.border, opacity: busy ? 0.5 : 1 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, minWidth: 150, flexGrow: 1, flexBasis: "30%", borderColor: primary ? theme.colors.accent : theme.colors.border, backgroundColor: primary ? theme.colors.accent : "transparent", opacity: busy ? 0.5 : 1 }}
     >
-      <Icon name={icon} size={14} color={theme.colors.foreground} />
-      <Text style={{ color: theme.colors.foreground, fontSize: 13 }}>{label}</Text>
+      <Icon name={icon} size={15} color={fg} />
+      <Text numberOfLines={1} style={{ color: fg, fontSize: 13, fontWeight: primary ? "600" : "400" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ModeCard({ theme, icon, title, detail, selected, onPress }: {
+  theme: PluginTheme; icon: string; title: string; detail: string; selected: boolean; onPress(): void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={title}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={{ flex: 1, minWidth: 0, gap: 6, padding: 12, borderRadius: 10, borderWidth: selected ? 2 : 1, borderColor: selected ? theme.colors.accent : theme.colors.border, backgroundColor: selected ? theme.colors.surface2 : "transparent" }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Icon name={icon} size={16} color={selected ? theme.colors.accent : theme.colors.foregroundMuted} />
+        <View style={{ flex: 1 }} />
+        <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: selected ? 4 : 1, borderColor: selected ? theme.colors.accent : theme.colors.border }} />
+      </View>
+      <Text numberOfLines={2} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>{title}</Text>
+      <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{detail}</Text>
     </Pressable>
   );
 }
 
 function SectionTitle({ theme, children }: { theme: PluginTheme; children: string }) {
-  return <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11, marginTop: 6, marginBottom: 2 }}>{children}</Text>;
+  return <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "600", marginTop: 10, marginBottom: 4 }}>{children}</Text>;
 }
 
-function WorkspacePane({ workspace, done, theme, t }: {
-  workspace: TreeWorkspace; done(kind: ResourceKind, ref: string, title?: string | null): void; theme: PluginTheme; t: T;
+function WorkspacePane({ workspace, projectName, done, theme, t }: {
+  workspace: TreeWorkspace; projectName: string; done(kind: ResourceKind, ref: string, title?: string | null, workspaceId?: string): void; theme: PluginTheme; t: T;
 }) {
   const paseo = usePaseo();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chosen, setMode] = useState<Mode | null>(null);
   const q = query.trim().toLowerCase();
   const agentGroups = useAgents({
     where: (a) => a.workspaceId === workspace.id && (!q || (a.title ?? "").toLowerCase().includes(q)),
@@ -192,47 +220,78 @@ function WorkspacePane({ workspace, done, theme, t }: {
   const agents = agentGroups.flatMap((g) => g.items);
   const count = (f: Filter) => (f === "all" ? agents.length : (agentGroups.find((g) => g.key === f)?.items.length ?? 0));
   const terminals = useTerminals({ where: (term) => term.workspace.id === workspace.id && (!q || term.title.toLowerCase().includes(q)) });
-  const view = (kind: string, extra: Record<string, string> = {}) => done("view", JSON.stringify({ kind, ...extra }));
-  const newTerminal = () => {
+  const totalAgents = useAgents({ where: (a) => a.workspaceId === workspace.id }).length;
+  const totalTerminals = useTerminals({ where: (term) => term.workspace.id === workspace.id }).length;
+  // Start on what this workspace already has; an empty one starts on creating.
+  const mode: Mode = chosen ?? (totalAgents + totalTerminals > 0 ? "existing" : "here");
+  // A New action runs in this workspace, or first cuts a new worktree (Paseo picks the branch) from its project.
+  const run = (act: (workspaceId: string) => unknown) => {
     setCreating(true);
     setError(null);
-    paseo.terminals
-      .create({ workspaceId: workspace.id })
-      .then((handle) => done("terminal", handle.id))
+    const target = mode === "worktree"
+      ? paseo.workspaces.create({ source: { kind: "worktree", projectId: workspace.projectId, action: "branch-off" } }).then((h) => h.id)
+      : Promise.resolve(workspace.id);
+    target
+      .then(act)
       .catch((e: unknown) => setError(String(e instanceof Error ? e.message : e)))
       .finally(() => setCreating(false));
   };
+  const view = (kind: string, extra: Record<string, string> = {}) =>
+    run((id) => done("view", JSON.stringify({ kind, ...extra }), undefined, id));
+  const newTerminal = () => run((id) => paseo.terminals.create({ workspaceId: id }).then((h) => done("terminal", h.id, undefined, id)));
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingTop: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14 }}>
         <StatusDot theme={theme} indicator={workspace.indicator} />
         <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 15, fontWeight: "600", flexShrink: 1 }}>{workspace.title}</Text>
         {workspace.branch ? <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{workspace.branch}</Text> : null}
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 4 }}>
-        <SectionTitle theme={theme}>{t("addNewSection")}</SectionTitle>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          <NewButton theme={theme} icon="SquarePen" label={t("viewNewAgent")} onPress={() => view("draft", { draftId: `draft_${uid()}` })} />
-          <NewButton theme={theme} icon="SquareTerminal" label={t("newTerminal")} onPress={newTerminal} busy={creating} />
-          {(["working_diff", "files", "pull_request"] as const).map((kind) => (
-            <NewButton key={kind} theme={theme} icon={VIEW_META[kind].icon} label={t(VIEW_META[kind].label)} onPress={() => view(kind)} />
-          ))}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 14, gap: 4 }}>
+        <SectionTitle theme={theme}>{t("addStepMode")}</SectionTitle>
+        <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 8 }}>
+          <ModeCard theme={theme} icon="History" title={t("modeExisting")} selected={mode === "existing"} onPress={() => setMode("existing")}
+            detail={t("modeExistingDetail", { agents: totalAgents, terminals: totalTerminals })} />
+          <ModeCard theme={theme} icon="Folder" title={t("modeHere")} selected={mode === "here"} onPress={() => setMode("here")}
+            detail={t("modeHereDetail", { name: workspace.branch ?? workspace.title })} />
+          <ModeCard theme={theme} icon="GitBranch" title={t("modeWorktree")} selected={mode === "worktree"} onPress={() => setMode("worktree")}
+            detail={t("modeWorktreeDetail", { project: projectName })} />
         </View>
-        {error ? <Text style={{ color: theme.colors.statusDanger, fontSize: 12 }}>{error}</Text> : null}
-        <SectionTitle theme={theme}>{t("addExistingSection")}</SectionTitle>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4, flexWrap: "wrap" }}>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <Search theme={theme} value={query} onChange={setQuery} placeholder={t("addSearchAgents")} />
-          </View>
-          {(["all", "running", "attention", "unread"] as const).map((f) => (
-            <Chip key={f} theme={theme} active={filter === f} onPress={() => setFilter(f)} label={`${t(FILTER_LABEL[f])} ${count(f)}`} />
-          ))}
-        </View>
-        {agents.map((r) => <AgentRow key={r.key} agentRef={r} filter={filter} theme={theme} t={t} onAdd={(id, title) => done("agent", id, title)} />)}
-        {filter === "all" && terminals.map((r) => <TerminalRow key={r.key} termRef={r} theme={theme} onAdd={(id, title) => done("terminal", id, title)} />)}
-        {agents.length === 0 && (filter !== "all" || terminals.length === 0) ? (
-          <Text style={{ color: theme.colors.foregroundMuted, padding: 8 }}>{t("addNone")}</Text>
-        ) : null}
+        <SectionTitle theme={theme}>{t("addStepWhat")}</SectionTitle>
+        {mode === "existing" ? (
+          <>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4, flexWrap: "wrap" }}>
+              <View style={{ flex: 1, minWidth: 160 }}>
+                <Search theme={theme} value={query} onChange={setQuery} placeholder={t("addSearchAgents")} />
+              </View>
+              {(["all", "running", "attention", "unread"] as const).map((f) => (
+                <Chip key={f} theme={theme} active={filter === f} onPress={() => setFilter(f)} label={`${t(FILTER_LABEL[f])} ${count(f)}`} />
+              ))}
+            </View>
+            {agents.map((r) => <AgentRow key={r.key} agentRef={r} filter={filter} theme={theme} t={t} onAdd={(id, title) => done("agent", id, title)} />)}
+            {filter === "all" && terminals.map((r) => <TerminalRow key={r.key} termRef={r} theme={theme} onAdd={(id, title) => done("terminal", id, title)} />)}
+            {agents.length === 0 && (filter !== "all" || terminals.length === 0) ? (
+              <Text style={{ color: theme.colors.foregroundMuted, padding: 8 }}>{t("addNone")}</Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {mode === "worktree" ? (
+              <View style={{ flexDirection: "row", gap: 8, padding: 10, borderRadius: 8, backgroundColor: theme.colors.surface2, marginBottom: 6 }}>
+                <Icon name="Info" size={14} color={theme.colors.foregroundMuted} />
+                <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 12 }}>{t("worktreeHint", { project: projectName })}</Text>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <NewTile theme={theme} primary icon="SquarePen" label={t("viewNewAgent")} onPress={() => view("draft", { draftId: `draft_${uid()}` })} busy={creating} />
+              <NewTile theme={theme} icon="SquareTerminal" label={t("newTerminal")} onPress={newTerminal} busy={creating} />
+              {(["working_diff", "files", "pull_request"] as const).map((kind) => (
+                <NewTile key={kind} theme={theme} icon={VIEW_META[kind].icon} label={t(VIEW_META[kind].label)} onPress={() => view(kind)} busy={creating} />
+              ))}
+            </View>
+            {creating && mode === "worktree" ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, marginTop: 6 }}>{t("creatingWorktree")}</Text> : null}
+          </>
+        )}
+        {error ? <Text style={{ color: theme.colors.statusDanger, fontSize: 12, marginTop: 6 }}>{error}</Text> : null}
       </ScrollView>
     </View>
   );
@@ -270,8 +329,8 @@ export function AddDialog({ groupId, close, theme, api, serverId }: {
   }, [groupId, close]);
 
   if (groupId === null) return null;
-  const done = (kind: ResourceKind, ref: string, title?: string | null) => {
-    if (workspaceId) add(groupId, placement, workspaceId, kind, ref, title ?? undefined);
+  const done = (kind: ResourceKind, ref: string, title?: string | null, target = workspaceId) => {
+    if (target) add(groupId, placement, target, kind, ref, title ?? undefined);
     close();
   };
   const toggle = (id: string) =>
@@ -341,7 +400,7 @@ export function AddDialog({ groupId, close, theme, api, serverId }: {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             {selected ? (
-              <WorkspacePane key={selected.id} workspace={selected} done={done} theme={theme} t={t} />
+              <WorkspacePane key={selected.id} workspace={selected} projectName={projects.find((p) => p.id === selected.projectId)?.name ?? selected.title} done={done} theme={theme} t={t} />
             ) : (
               <Text style={{ color: theme.colors.foregroundMuted, padding: 16 }}>{t("addPickWorkspace")}</Text>
             )}

@@ -60,7 +60,7 @@ export const subscribeDeckState = (l: () => void): (() => void) => {
   return () => void listeners.delete(l);
 };
 
-const FALLBACK = emptyState("Deck 1");
+const FALLBACK = emptyState("Panel 1");
 
 /** Loads once from device settings, then keeps every consumer on the same state. */
 export function useDeckState(): { ready: boolean; state: DeckState } {

@@ -9,7 +9,7 @@ for (const [label, raw] of [["undefined", undefined], ["future version", { versi
     const s = parseDeckState(raw);
     assert.equal(s.version, 1);
     assert.equal(s.decks.length, 1);
-    assert.equal(s.decks[0].name, "Deck 1");
+    assert.equal(s.decks[0].name, "Panel 1");
     assert.equal(s.activeDeckId, s.decks[0].id);
   });
 }

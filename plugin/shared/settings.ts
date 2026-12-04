@@ -64,7 +64,7 @@ export const preferenceSettings = defineSettings({
 
 export function parseDeckState(raw: unknown): DeckState {
   const parsed = DeckStateSchema.safeParse(raw);
-  if (!parsed.success) return emptyState("Deck 1");
+  if (!parsed.success) return emptyState("Panel 1");
   const state = parsed.data as DeckState;
   return state.decks.some((d) => d.id === state.activeDeckId)
     ? state

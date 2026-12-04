@@ -2,6 +2,7 @@
   "id": "panel-split",
   "name": "Panel Split",
   "description": "Native agents, terminals and files from multiple workspaces in one split view.",
+  "icon": "assets/icon.png",
   "translations": {
     "ko": {
       "name": "Panel Split",

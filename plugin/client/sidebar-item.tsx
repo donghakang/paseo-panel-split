@@ -10,6 +10,7 @@ import { dispatchDeckAction } from "./deck-actions";
 import { messages } from "./messages";
 import { agentDot, type AgentDot } from "./tab-bar";
 import { updateDeckState, useDeckState } from "./use-deck-state";
+import { PanelSplitLogo } from "./logo";
 
 type T = (key: MessageKey, args?: Record<string, string | number>) => string;
 
@@ -113,7 +114,7 @@ export function DeckSidebarItem({ theme, currentScreen, openScreen, openPopover 
   const label = state.decks.length > 1 && active ? `${t("sidebarTitle")} · ${active.name}` : t("sidebarTitle");
   return (
     <SidebarRow
-      icon="LayoutPanelLeft"
+      icon={PanelSplitLogo}
       label={label}
       active={currentScreen?.screenId === "deck"}
       onPress={() => openScreen({ screenId: "deck" })}
