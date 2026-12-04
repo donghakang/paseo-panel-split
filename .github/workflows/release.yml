@@ -1,0 +1,57 @@
+# Creates a GitHub Release for a vX.Y.Z tag, using that version's CHANGELOG.md section as the notes.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)create a release for, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # A pushed tag carries its own CHANGELOG.md; a manual run for an older tag reads it from the default branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && github.event.repository.default_branch || github.ref }}
+          fetch-depth: 0
+
+      - name: Tag must match plugin/package.json version at that tag
+        run: |
+          version=$(git show "$TAG:plugin/package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match plugin/package.json version $version"
+            exit 1
+          fi
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for [$version]"
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Create or update the release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Panel Split $TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "Panel Split $TAG" --notes-file notes.md --verify-tag
+          fi

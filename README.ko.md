@@ -152,7 +152,7 @@ paseo plugin reload panel-split      # 코드를 고친 뒤 실행하고, 앱에
 paseo plugin logs panel-split        # 데몬 쪽 로그와 로드 오류
 ```
 
-설계 문서는 [docs/design](docs/design)에 있습니다.
+설계 문서는 [docs/design](docs/design)에 있습니다. 버전별 변경 사항은 [CHANGELOG.md](CHANGELOG.md), 릴리스 절차는 [RELEASING.md](RELEASING.md)에 있습니다.
 
 ## 참고
 

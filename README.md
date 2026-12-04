@@ -153,7 +153,7 @@ paseo plugin reload panel-split      # after code changes, then reload the app (
 paseo plugin logs panel-split        # daemon-side logs and load errors
 ```
 
-Design notes are in [docs/design](docs/design).
+Design notes are in [docs/design](docs/design). Changes per version are in [CHANGELOG.md](CHANGELOG.md), and the release steps in [RELEASING.md](RELEASING.md).
 
 ## Credits
 
