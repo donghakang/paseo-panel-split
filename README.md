@@ -9,6 +9,8 @@ workspaces and worktrees** side by side in one split view, using Paseo's own pan
 
 Each split view is called a **Panel**. You can keep several Panels and switch between them.
 
+![A Panel with a new Agent and a README from demo-app on the left, and the Changes of a feature worktree on the right](plugin/assets/split.png)
+
 - **Mix workspaces**: an Agent from one worktree, a terminal from another, a diff from a third, all on one screen.
 - **Native panels**: the real Paseo chat (composer, model picker, permissions), terminal, file editor, Changes, file
   tree and pull request views. Nothing is re-implemented.
@@ -17,7 +19,7 @@ Each split view is called a **Panel**. You can keep several Panels and switch be
 - **Drag tabs**: reorder, move to another split, or drop on an edge to create a new split.
 - **Multiple Panels**: name them and switch with `⌃1`–`⌃9`.
 - **Keyboard shortcuts**: every action is in the Command Center (`⌘K`) with its key shown. Keys can be changed.
-- **Subtle marker**: a small dot on sidebar workspaces that are in a Panel (can be turned off).
+- **Panel badge**: sidebar workspaces show which Panels they are in (can be turned off).
 - **English and Korean**: follows Paseo's app language. Other languages fall back to English.
 
 ## Requirements
@@ -48,6 +50,8 @@ paseo plugin update panel-split
 ## Usage
 
 ### Open a Panel and add things
+
+![The Add to Panel window: workspaces on the left; on the right, step 1 picks what to do and step 2 picks what to open](plugin/assets/add-dialog.png)
 
 1. Select **Panel** in the sidebar.
 2. Press `+`, either in a split's tab bar or on the sidebar Panel row. The **Add to Panel** window opens.
@@ -117,7 +121,8 @@ saved per device. Panel switching is always `⌃1`–`⌃9`.
 
 ### Workspace marker
 
-Workspaces that are in a Panel get a small dot in the sidebar. Turn it off in
+Workspaces that are in a Panel show the Panel Split mark and the Panel names under them in the sidebar, for example
+"Panel 1". Turn it off in
 **Settings → Plugins → Panel Split**.
 
 ## Limitations

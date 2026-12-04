@@ -5,6 +5,9 @@ Each section below becomes the GitHub Release notes for its tag (see [RELEASING.
 
 ## [Unreleased]
 
+### Changed
+- The settings toggle for the sidebar badge now reads "Show which Panels a workspace is in".
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

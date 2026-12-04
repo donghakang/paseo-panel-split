@@ -17,7 +17,7 @@ Drag a tab to reorder it, move it to another split, or drop it on a split's edge
 
 - Several named Panels, switched with `⌃1`–`⌃9` or from the sidebar Panel row.
 - Keyboard shortcuts for splitting, focusing splits, adding, maximizing and closing tabs. Every action is also in the Command Center (`⌘K`). Keys can be changed in **Settings → Plugins → Panel Split → Shortcuts**.
-- An optional dot on sidebar workspaces that are in a Panel.
+- Sidebar workspaces show which Panels they are in. This can be turned off.
 - Closing a tab never stops an Agent or kills a terminal. Closing a running Agent's tab, or a file with unsaved changes, asks first.
 - English and Korean, following Paseo's app language.
 
