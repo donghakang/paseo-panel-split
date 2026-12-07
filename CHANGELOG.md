@@ -8,6 +8,9 @@ Each section below becomes the GitHub Release notes for its tag (see [RELEASING.
 ### Changed
 - The settings toggle for the sidebar badge now reads "Show which Panels a workspace is in".
 
+### Compatibility
+- Checked against Paseo 0.19.2 and 0.19.3.
+
 ## [0.1.1] - 2026-12-04
 
 ### Added
